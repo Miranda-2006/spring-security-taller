@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #2a2a3a;
+      --accent: #7c6cfc;
+      --accent2: #fc6c8f;
+      --accent3: #6cfcd4;
+      --text: #e8e8f0;
+      --text-muted: #6a6a85;
+      --success: #6cfca0;
+      --error: #fc6c6c;
+      --warning: #fcd46c;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glow blobs */
+    body::after {
+      content: '';
+      position: fixed;
+      width: 600px; height: 600px;
+      top: -200px; left: -200px;
+      background: radial-gradient(circle, rgba(124,108,252,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-blob-2 {
+      position: fixed;
+      width: 500px; height: 500px;
+      bottom: -150px; right: -150px;
+      background: radial-gradient(circle, rgba(252,108,143,0.10) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .logo .dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--accent2);
+      border-radius: 50%;
+      margin-left: 4px;
+      vertical-align: middle;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.7; }
+    }
+
+    .auth-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.3s;
+    }
+
+    .auth-badge.authenticated {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .auth-badge.unauthenticated {
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+    }
+
+    .auth-badge .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* LOGIN PANEL */
+    .login-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 40px;
+      position: relative;
+      overflow: hidden;
+      animation: slideDown 0.4s ease;
+    }
+
+    .login-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,108,252,0.15);
+    }
+
+    input::placeholder { color: var(--text-muted); }
+
+    /* BUTTONS */
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #9180ff;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(124,108,252,0.35);
+    }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--accent2);
+      border: 1px solid var(--accent2);
+    }
+
+    .btn-danger:hover {
+      background: rgba(252,108,143,0.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: var(--accent3);
+      color: #0a0a0f;
+    }
+
+    .btn-success:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(108,252,212,0.3);
+    }
+
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 32px;
+      width: fit-content;
+    }
+
+    .tab {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      background: transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab:hover { color: var(--text); }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .tab .lock-icon {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    /* SECTIONS */
+    .section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-accent {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .card-accent.purple { background: linear-gradient(90deg, var(--accent), transparent); }
+    .card-accent.pink { background: linear-gradient(90deg, var(--accent2), transparent); }
+    .card-accent.teal { background: linear-gradient(90deg, var(--accent3), transparent); }
+
+    /* CREATE USER FORM */
+    .create-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    /* USERS TABLE */
+    .users-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .user-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      transition: all 0.2s;
+      animation: slideUp 0.3s ease both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .user-card:hover {
+      border-color: var(--accent);
+      transform: translateX(4px);
+    }
+
+    .user-avatar {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .user-info { overflow: hidden; }
+
+    .user-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .user-id-badge {
+      font-size: 0.7rem;
+      color: var(--accent);
+      background: rgba(124,108,252,0.1);
+      border: 1px solid rgba(124,108,252,0.2);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-weight: 500;
+    }
+
+    /* GET BY ID */
+    .get-id-form {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 20px;
+    }
+
+    .get-id-form .form-group { flex: 1; }
+
+    /* RESPONSE BOX */
+    .response-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 60px;
+      transition: all 0.3s;
+      display: none;
+    }
+
+    .response-box.show { display: block; }
+    .response-box.success { border-color: var(--success); color: var(--success); }
+    .response-box.error { border-color: var(--error); color: var(--error); }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.8rem;
+      max-width: 300px;
+      animation: toastIn 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--error); }
+
+    .toast-icon { font-size: 1rem; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .empty-state p { font-size: 0.85rem; }
+
+    /* LOCK OVERLAY */
+    .lock-overlay {
+      background: var(--surface2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .lock-overlay .lock-big { font-size: 2rem; margin-bottom: 12px; display: block; }
+    .lock-overlay p { font-size: 0.82rem; margin-bottom: 16px; }
+
+    /* LOADING */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* SECTION HEADER */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .count-badge {
+      font-size: 0.7rem;
+      background: rgba(124,108,252,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(124,108,252,0.2);
+      border-radius: 20px;
+      padding: 3px 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .form-row { grid-template-columns: 1fr; }
+      .create-form-grid { grid-template-columns: 1fr; }
+      .get-id-form { flex-direction: column; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+<div class="glow-blob-2"></div>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      user<span>manager</span><span class="dot"></span>
+    </div>
+    <div id="authBadge" class="auth-badge unauthenticated">
+      <span class="status-dot"></span>
+      <span id="authBadgeText">Sin autenticación</span>
+    </div>
+  </header>
+
+  <!-- LOGIN PANEL -->
+  <div class="login-panel" id="loginPanel">
+    <div class="panel-title">// Autenticación</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Usuario</label>
+        <input type="text" id="loginUser" placeholder="admin" />
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••" />
+      </div>
+      <button class="btn btn-primary" onclick="login()">
+        Entrar →
+      </button>
+    </div>
+  </div>
+
+  <!-- LOGOUT BAR -->
+  <div id="logoutBar" style="display:none; margin-bottom:32px; display:none;">
+    <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(108,252,160,0.06); border:1px solid rgba(108,252,160,0.2); border-radius:10px; padding:12px 20px;">
+      <span style="font-size:0.8rem; color:var(--success);">✓ Autenticado como <strong id="loggedUserName"></strong></span>
+      <button class="btn btn-danger" onclick="logout()" style="padding:6px 14px; font-size:0.75rem;">Salir</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('todos', this)">
+      Todos los usuarios
+    </button>
+    <button class="tab" id="tabCrear" onclick="switchTab('crear', this)">
+      <span class="lock-icon">🔒</span> Crear usuario
+    </button>
+    <button class="tab" id="tabBuscar" onclick="switchTab('buscar', this)">
+      <span class="lock-icon">🔒</span> Buscar por ID
+    </button>
+  </div>
+
+  <!-- SECTION: TODOS -->
+  <div class="section active" id="sec-todos">
+    <div class="card">
+      <div class="card-accent teal"></div>
+      <div class="section-header">
+        <span class="section-title">Usuarios registrados</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="count-badge" id="userCount">0 usuarios</span>
+          <button class="btn btn-secondary" onclick="cargarTodos()" style="padding:7px 14px; font-size:0.75rem;">↻ Actualizar</button>
+        </div>
+      </div>
+      <div id="listaUsuarios">
+        <div class="empty-state">
+          <span class="empty-icon">👤</span>
+          <p>Cargando usuarios...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: CREAR -->
+  <div class="section" id="sec-crear">
+    <div class="card" id="createCard">
+      <div class="card-accent purple"></div>
+      <div id="createFormWrap">
+        <div class="lock-overlay" id="createLock">
+          <span class="lock-big">🔐</span>
+          <p>Necesitas autenticarte para crear usuarios</p>
+          <button class="btn btn-primary" onclick="scrollToLogin()">Iniciar sesión</button>
+        </div>
+        <div id="createFormContent" style="display:none;">
+          <div class="panel-title" style="margin-bottom:20px;">// Nuevo usuario</div>
+          <div class="create-form-grid">
+            <div class="form-group">
+              <label>Nombre</label>
+              <input type="text" id="cNombre" placeholder="Juan" />
+            </div>
+            <div class="form-group">
+              <label>Apellido</label>
+              <input type="text" id="cApellido" placeholder="Pérez" />
+            </div>
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="cUser" placeholder="juanp" />
+            </div>
+            <div class="form-group">
+              <label>Contraseña</label>
+              <input type="password" id="cPassword" placeholder="••••••" />
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="crearUsuario()" id="btnCrear">
+            Crear usuario →
+          </button>
+          <div class="response-box" id="createResponse" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION: BUSCAR POR ID -->
+  <div class="section" id="sec-buscar">
+    <div class="card">
+      <div class="card-accent pink"></div>
+      <div id="buscarFormWrap">
+        <div class="lock-overlay" id="buscarLock">
+          <span class="lock-big">🔐</span>
+          <p>Necesitas autenticarte para buscar usuarios por ID</p>
+          <button class="btn btn-primary" onclick="scrollToLogin()">Iniciar sesión</button>
+        </div>
+        <div id="buscarFormContent" style="display:none;">
+          <div class="panel-title" style="margin-bottom:20px;">// Buscar por ID</div>
+          <div class="get-id-form">
+            <div class="form-group">
+              <label>ID del usuario</label>
+              <input type="number" id="buscarId" placeholder="1" min="1"/>
+            </div>
+            <button class="btn btn-success" onclick="buscarPorId()">Buscar →</button>
+          </div>
+          <div class="response-box" id="buscarResponse"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const API = 'http://localhost:9000/api';
+  let authUser = null;
+  let authPass = null;
+  let isAuthenticated = false;
+
+  function getAuthHeader() {
+    return 'Basic ' + btoa(authUser + ':' + authPass);
+  }
+
+  function login() {
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value.trim();
+    if (!u || !p) { showToast('Completa usuario y contraseña', 'error'); return; }
+
+    fetch(`${API}/usuarios/1`, {
+      headers: { 'Authorization': 'Basic ' + btoa(u + ':' + p) }
+    }).then(res => {
+      if (res.status === 200 || res.status === 404) {
+        authUser = u; authPass = p;
+        setAuthenticated(true);
+        showToast(`¡Bienvenido, ${u}!`, 'success');
+      } else {
+        showToast('Credenciales incorrectas', 'error');
+      }
+    }).catch(() => showToast('No se pudo conectar al servidor', 'error'));
+  }
+
+  function logout() {
+    authUser = null; authPass = null;
+    setAuthenticated(false);
+    showToast('Sesión cerrada', 'success');
+  }
+
+  function setAuthenticated(val) {
+    isAuthenticated = val;
+
+    // Badge
+    const badge = document.getElementById('authBadge');
+    const badgeText = document.getElementById('authBadgeText');
+    if (val) {
+      badge.className = 'auth-badge authenticated';
+      badgeText.textContent = authUser;
+    } else {
+      badge.className = 'auth-badge unauthenticated';
+      badgeText.textContent = 'Sin autenticación';
+    }
+
+    // Login / logout bar
+    document.getElementById('loginPanel').style.display = val ? 'none' : 'block';
+    const logoutBar = document.getElementById('logoutBar');
+    logoutBar.style.display = val ? 'flex' : 'none';
+    document.getElementById('loggedUserName').textContent = authUser;
+
+    // Show/hide form content
+    document.getElementById('createLock').style.display = val ? 'none' : 'block';
+    document.getElementById('createFormContent').style.display = val ? 'block' : 'none';
+    document.getElementById('buscarLock').style.display = val ? 'none' : 'block';
+    document.getElementById('buscarFormContent').style.display = val ? 'block' : 'none';
+  }
+
+  function switchTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('sec-' + name).classList.add('active');
+    if (name === 'todos') cargarTodos();
+  }
+
+  function cargarTodos() {
+    const container = document.getElementById('listaUsuarios');
+    container.innerHTML = `<div class="empty-state"><span class="empty-icon">⏳</span><p>Cargando...</p></div>`;
+
+    fetch(`${API}/usuarios`)
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('userCount').textContent = `${data.length} usuario${data.length !== 1 ? 's' : ''}`;
+        if (!data.length) {
+          container.innerHTML = `<div class="empty-state"><span class="empty-icon">👤</span><p>No hay usuarios registrados aún</p></div>`;
+          return;
+        }
+        container.innerHTML = '';
+        data.forEach((u, i) => {
+          const initials = (u.nombre?.[0] || '') + (u.apellido?.[0] || '');
+          const card = document.createElement('div');
+          card.className = 'user-card';
+          card.style.animationDelay = `${i * 0.05}s`;
+          card.innerHTML = `
+            <div class="user-avatar">${initials.toUpperCase()}</div>
+            <div class="user-info">
+              <div class="user-name">${u.nombre} ${u.apellido}</div>
+              <div class="user-meta">@${u.user}</div>
+            </div>
+            <span class="user-id-badge">#${u.id}</span>
+          `;
+          container.appendChild(card);
+        });
+      })
+      .catch(() => {
+        container.innerHTML = `<div class="empty-state"><span class="empty-icon">⚠️</span><p>Error al conectar con el servidor</p></div>`;
+      });
+  }
+
+  function crearUsuario() {
+    if (!isAuthenticated) { showToast('Debes autenticarte primero', 'error'); return; }
+    const nombre = document.getElementById('cNombre').value.trim();
+    const apellido = document.getElementById('cApellido').value.trim();
+    const user = document.getElementById('cUser').value.trim();
+    const password = document.getElementById('cPassword').value.trim();
+
+    if (!nombre || !apellido || !user || !password) { showToast('Completa todos los campos', 'error'); return; }
+
+    const btn = document.getElementById('btnCrear');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creando...';
+
+    fetch(`${API}/usuarios`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': getAuthHeader()
+      },
+      body: JSON.stringify({ nombre, apellido, user, password })
+    })
+    .then(async r => {
+      const data = await r.json();
+      const box = document.getElementById('createResponse');
+      box.className = 'response-box show ' + (r.ok ? 'success' : 'error');
+      box.textContent = JSON.stringify(data, null, 2);
+      if (r.ok) {
+        showToast('✓ Usuario creado correctamente', 'success');
+        document.getElementById('cNombre').value = '';
+        document.getElementById('cApellido').value = '';
+        document.getElementById('cUser').value = '';
+        document.getElementById('cPassword').value = '';
+      } else {
+        showToast('Error al crear usuario', 'error');
+      }
+    })
+    .catch(() => showToast('No se pudo conectar al servidor', 'error'))
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerHTML = 'Crear usuario →';
+    });
+  }
+
+  function buscarPorId() {
+    if (!isAuthenticated) { showToast('Debes autenticarte primero', 'error'); return; }
+    const id = document.getElementById('buscarId').value.trim();
+    if (!id) { showToast('Ingresa un ID', 'error'); return; }
+
+    const box = document.getElementById('buscarResponse');
+    box.className = 'response-box show';
+    box.style.color = 'var(--text-muted)';
+    box.textContent = 'Buscando...';
+
+    fetch(`${API}/usuarios/${id}`, {
+      headers: { 'Authorization': getAuthHeader() }
+    })
+    .then(async r => {
+      const data = await r.json();
+      box.className = 'response-box show ' + (r.ok ? 'success' : 'error');
+      box.textContent = JSON.stringify(data, null, 2);
+      if (!r.ok) showToast('Usuario no encontrado', 'error');
+    })
+    .catch(() => showToast('No se pudo conectar al servidor', 'error'));
+  }
+
+  function scrollToLogin() {
+    document.getElementById('loginPanel').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('loginUser').focus();
+  }
+
+  function showToast(msg, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `<span class="toast-icon">${type === 'success' ? '✓' : '✕'}</span> ${msg}`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+  }
+
+  // Init
+  cargarTodos();
+</script>
+</body>
+</html>
